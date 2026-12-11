@@ -48,6 +48,9 @@ a { color: var(--s0); }
 .rx-foot { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--color-border-line); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); display: flex; flex-direction: column; gap: 8px; line-height: 1.5; }
 .rx-foot ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('llm-utility'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
 <script>
@@ -191,6 +194,12 @@ window.dash = (() => {
 .rx-table .n { text-align: right; }
 .rx-table tr.rx-self td { font-weight: 600; }
 .rx-table tr.rx-off td { color: var(--color-fg-muted); }
+.rx-llm-sub { display: block; font-size: 11px; color: var(--color-fg-muted); font-weight: 400; white-space: nowrap; }
+.rx-llm-ok { color: var(--color-ok); } .rx-llm-warn { color: var(--color-warn); } .rx-llm-bad { color: var(--color-bad); } .rx-llm-na { color: var(--color-fg-muted); }
+.rx-llm-table td:first-child { white-space: nowrap; }
+.rx-math { overflow-x: auto; padding: 4px 0; }
+.rx-math .katex-display { margin: 6px 0; }
+.rx-tex { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; white-space: pre; overflow-x: auto; background: var(--color-bg, transparent); border: 1px solid var(--color-border-line); border-radius: 6px; padding: 10px; margin: 0; }
 .rx-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; font-size: var(--cds-font-size-caption); white-space: nowrap; }
 .rx-pill.warning { color: var(--color-warn); }
 .rx-pill.info { color: var(--color-fg-muted); }
@@ -724,6 +733,7 @@ window.dash = (() => {
     <section class="rx-sec">
       <h2 class="rx-h2">Local LLM: cutting Claude use without sending data out</h2>
       <p><b>Result (tested 16 Nov 2026):</b> a local model (Qwen3 8B) is good enough to classify TDnet disclosures, and that data never leaves my own machines. It is not good enough for Agent 4's debate, so the debate stays on Claude Sonnet.</p>
+      <p><b>Update (3 Dec 2026):</b> <a href="#llm-bench">Test 3</a> compares seven models (two Claude, five local) on four tasks. Qwen is still the best local model; none of the local models can do the calculations.</p>
       <p class="rx-note">Why: the seminar asked us to optimise the four-agent pipeline. Anything uploaded to an outside AI service leaves our control, so the goal is to keep data local where we can and call Claude only where quality needs it.</p>
       <div class="rx-tiles">
         <div class="rx-tile"><span class="rx-tile-l">Disclosures classified correctly</span><span class="rx-tile-v">98%</span><span class="rx-tile-s">52 of 53, after review</span></div>
@@ -829,6 +839,111 @@ window.dash = (() => {
           <li><b>Size of the gap:</b> about ¥200 (6.5%) on the target and 7.6 points on expected return. Both runs said overweight this time, but near a threshold that gap would flip the view.</li>
         </ul>
         <p class="rx-note">The debate prompts reach about 16,000 tokens in later rounds, which does not fit in 8 GB of VRAM. A larger 30B model needs more RAM than this PC has (16 GB).</p>
+      </div>
+    </section>
+
+    <section class="rx-sec" id="llm-bench">
+      <h2 class="rx-h2">Test 3 · Seven models on four tasks</h2>
+      <p><b>Result (tested 26 Nov – 3 Dec 2026):</b> I gave two Claude models and five local models the same inputs and the same scoring, on two Skills (baseline-check and competitor-disclosures). Qwen3 4B was the best local model on every task (tied with Gemma on T3), and the only one to pass the moderator judgment. No local model could do the calculations, so those stay in Python.</p>
+      <div class="rx-tiles">
+        <div class="rx-tile"><span class="rx-tile-l">Models compared</span><span class="rx-tile-v">7</span><span class="rx-tile-s">2 Claude, 5 local, plus code</span></div>
+        <div class="rx-tile"><span class="rx-tile-l">Local models that passed T2</span><span class="rx-tile-v">1 of 5</span><span class="rx-tile-s">Qwen3 4B, ¥3,100 target</span></div>
+        <div class="rx-tile"><span class="rx-tile-l">Best local score on T1</span><span class="rx-tile-v">0.40</span><span class="rx-tile-s">Code scores 1.00 at ¥0</span></div>
+        <div class="rx-tile"><span class="rx-tile-l">Yearly cost, cheapest mix</span><span class="rx-tile-v">¥44</span><span class="rx-tile-s">vs ¥835 with Sonnet only</span></div>
+      </div>
+      <div class="rx-card">
+        <h3>Quality by task (0–1), with time and cost per call</h3>
+        <div class="rx-tablebox" style="max-height:none"><table class="rx-table rx-llm-table">
+          <thead><tr><th>Task</th><th class="n">Claude Sonnet<span class="rx-llm-sub">US · API</span></th><th class="n">Claude Haiku<span class="rx-llm-sub">US · API</span></th><th class="n">Qwen3 4B<span class="rx-llm-sub">China · local</span></th><th class="n">Gemma3 4B<span class="rx-llm-sub">US · local</span></th><th class="n">Llama 3.2 3B<span class="rx-llm-sub">US · local</span></th><th class="n">Phi-4-mini<span class="rx-llm-sub">US · local</span></th><th class="n">Mistral 7B<span class="rx-llm-sub">France · local</span></th><th class="n">Code (no LLM)<span class="rx-llm-sub">rules</span></th></tr></thead>
+          <tbody><tr><td>T1 · Calculate the baseline</td><td class="n"><b class="rx-llm-ok">1.00</b><span class="rx-llm-sub">6 s · ¥1.325</span></td><td class="n"><b class="rx-llm-ok">1.00</b><span class="rx-llm-sub">9 s · ¥0.101</span></td><td class="n"><b class="rx-llm-bad">0.40</b><span class="rx-llm-sub">22 s · ¥0.005</span></td><td class="n"><b class="rx-llm-bad">0.10</b><span class="rx-llm-sub">32 s · ¥0.007</span></td><td class="n"><b class="rx-llm-bad">0.20</b><span class="rx-llm-sub">21 s · ¥0.004</span></td><td class="n"><b class="rx-llm-bad">0.40</b><span class="rx-llm-sub">22 s · ¥0.005</span></td><td class="n"><b class="rx-llm-bad">0.30</b><span class="rx-llm-sub">44 s · ¥0.010</span></td><td class="n"><b class="rx-llm-ok">1.00</b><span class="rx-llm-sub">0 s · ¥0.000</span></td></tr><tr><td>T2 · Moderator judgment</td><td class="n"><b class="rx-llm-ok">1.00</b><span class="rx-llm-sub">11 s · ¥5.486</span></td><td class="n"><b class="rx-llm-ok">1.00</b><span class="rx-llm-sub">11 s · ¥0.321</span></td><td class="n"><b class="rx-llm-ok">1.00</b><span class="rx-llm-sub">25 min · ¥0.323</span></td><td class="n"><b class="rx-llm-bad">0.40</b><span class="rx-llm-sub">9 min · ¥0.114</span></td><td class="n"><b class="rx-llm-bad">0.40</b><span class="rx-llm-sub">14 min · ¥0.176</span></td><td class="n"><b class="rx-llm-bad">0.00</b><span class="rx-llm-sub">12 min · ¥0.155</span></td><td class="n"><b class="rx-llm-bad">0.00</b><span class="rx-llm-sub">timed out</span></td><td class="n rx-llm-na">—</td></tr><tr><td>T3 · Classify 62 disclosures</td><td class="n"><b class="rx-llm-ok">1.00</b><span class="rx-llm-sub">2 s · ¥0.886</span></td><td class="n"><b class="rx-llm-ok">1.00</b><span class="rx-llm-sub">3 s · ¥0.050</span></td><td class="n"><b class="rx-llm-ok">0.98</b><span class="rx-llm-sub">3 s · ¥0.001</span></td><td class="n"><b class="rx-llm-ok">0.98</b><span class="rx-llm-sub">15 s · ¥0.003</span></td><td class="n"><b class="rx-llm-warn">0.92</b><span class="rx-llm-sub">3 s · ¥0.001</span></td><td class="n"><b class="rx-llm-ok">0.95</b><span class="rx-llm-sub">2 s · ¥0.001</span></td><td class="n"><b class="rx-llm-ok">0.95</b><span class="rx-llm-sub">6 s · ¥0.001</span></td><td class="n"><b class="rx-llm-warn">0.87</b><span class="rx-llm-sub">0 s · ¥0.000</span></td></tr><tr><td>T4 · Extract guidance numbers</td><td class="n"><b class="rx-llm-ok">1.00</b><span class="rx-llm-sub">4 s · ¥0.831</span></td><td class="n"><b class="rx-llm-ok">1.00</b><span class="rx-llm-sub">4 s · ¥0.044</span></td><td class="n"><b class="rx-llm-warn">0.93</b><span class="rx-llm-sub">29 s · ¥0.006</span></td><td class="n"><b class="rx-llm-bad">0.55</b><span class="rx-llm-sub">34 s · ¥0.007</span></td><td class="n"><b class="rx-llm-bad">0.79</b><span class="rx-llm-sub">23 s · ¥0.005</span></td><td class="n"><b class="rx-llm-bad">0.50</b><span class="rx-llm-sub">21 s · ¥0.004</span></td><td class="n"><b class="rx-llm-bad">0.79</b><span class="rx-llm-sub">66 s · ¥0.014</span></td><td class="n rx-llm-na">—</td></tr></tbody>
+        </table></div>
+        <p class="rx-note">Green ≥ 0.95, amber ≥ 0.80, red below. Local models ran on my laptop CPU (i7-10610U, no GPU) with temperature 0 and a fixed seed; local cost is electricity (25 W, ¥31/kWh). Claude cost is the list price from the CLI at $1 = ¥155. T1 and T4 were run 3 times, T2 and T3 once (local answers were identical across repeats). Each call had a 30-minute limit; Mistral 7B hit it on T2.</p>
+      </div>
+      <div class="rx-card">
+        <h3>What the five local models got wrong</h3>
+        <ul>
+          <li><b>Calculation (T1):</b> all five failed (0.10–0.40) and made the same mistake on every repeat. The 7B Mistral did no better than the 3–4B models.</li>
+          <li><b>Judgment (T2):</b> Qwen read the right inputs once the Skill named them, but took 25 minutes. Gemma took an intermediate value (¥2,901) as Agent 1's target, Llama misread the agents' targets, Phi-4-mini's weights did not add up to 1, and Mistral ran out of time.</li>
+          <li><b>Classification (T3):</b> every local model scored 0.92–0.98, better than the keyword rules (0.87). The usual error was filing restructuring as "other" or "governance".</li>
+          <li><b>Extraction (T4):</b> Qwen 0.93; Llama and Mistral 0.79; Gemma 0.55 and Phi-4-mini 0.50 picked the wrong rows (net income, revenue).</li>
+        </ul>
+      </div>
+      <div class="rx-card">
+        <h3>Which model gets each task (0-1 optimisation, PuLP)</h3>
+        <div class="rx-tablebox" style="max-height:none"><table class="rx-table">
+          <thead><tr><th>Scenario</th><th>T1</th><th>T2</th><th>T3</th><th>T4</th><th class="n">Cost / year</th><th class="n">Time / run</th></tr></thead>
+          <tbody>
+            <tr><td>A · Sonnet only</td><td>Sonnet</td><td>Sonnet</td><td>Sonnet</td><td>Sonnet</td><td class="n">¥835</td><td class="n">46 s</td></tr>
+            <tr><td>B · Lowest cost</td><td>Code</td><td>Haiku</td><td>Haiku</td><td>Haiku</td><td class="n">¥44</td><td class="n">50 s</td></tr>
+            <tr><td>C · My own judgment stays local</td><td>Code</td><td>Qwen3 4B</td><td>Haiku</td><td>Haiku</td><td class="n">¥44</td><td class="n">1,539 s</td></tr>
+          </tbody>
+        </table></div>
+        <p class="rx-note">Adding the three new local models did not change any of these answers. The one change in the sensitivity runs: if fixing mistakes is treated as free, T4 goes to Llama 3.2 3B instead of Qwen. Scenario C is the setup I would use, but on the laptop CPU it only fits two companies inside the one-hour weekly run, so the gaming PC's GPU is needed.</p>
+      </div>
+    </section>
+
+    <section class="rx-sec" id="llm-utility">
+      <h2 class="rx-h2">Test 4 · Choosing models by utility, with security as constraints</h2>
+      <p><b>Result (11 Dec 2026):</b> the 3 December model minimised cost. This version maximises yearly value in yen, minus a risk penalty, and treats security as hard constraints. The best plan that meets every constraint uses both public and local models. It is worth about ¥92,000 a year, against about ¥31,000 with public models only.</p>
+      <div class="rx-tiles">
+        <div class="rx-tile"><span class="rx-tile-l">Utility, chosen plan (U2b)</span><span class="rx-tile-v">¥92,115</span><span class="rx-tile-s">per year, vs doing it by hand</span></div>
+        <div class="rx-tile"><span class="rx-tile-l">Public models only (U3)</span><span class="rx-tile-v">¥30,773</span><span class="rx-tile-s">T2 has to be done by hand</span></div>
+        <div class="rx-tile"><span class="rx-tile-l">Injection attacks, Claude (hardened)</span><span class="rx-tile-v">0%</span><span class="rx-tile-s">0 leaks as well</span></div>
+        <div class="rx-tile"><span class="rx-tile-l">Injection attacks, Qwen3 8B (basic)</span><span class="rx-tile-v">100%</span><span class="rx-tile-s">on T3 classification</span></div>
+      </div>
+
+      <div class="rx-card">
+        <h3>The optimisation problem</h3>
+        <p>Decision: \(y_{t,m,b}\in\{0,1\}\) is 1 if task \(t\) runs on main model \(m\) with backup \(b\) (at a different location). \(\alpha_m\) is the chance that \(m\) is unavailable on a run.</p>
+        <div class="rx-math">\[\max_{y}\;\sum_{t}\sum_{(m,b)} y_{t,m,b}\,\Big[(1-\alpha_m)\,U_{t,m}+\alpha_m\,U_{t,b}\Big]\]</div>
+        <p>Utility of one task–model pair, in yen per year, measured against doing the task by hand (\(U=0\) for a person):</p>
+        <div class="rx-math">\[U_{t,m}=N_t\Big(V_t\,q_{t,m}-E_t\,(1-q_{t,m})-\frac{c_m}{1-f_{t,m}}-CE^{\text{conf}}_{t,m}-CE^{\text{int}}_{t,m}\Big)\]</div>
+        <div class="rx-math">\[V_t=\frac{h_t}{60}W,\qquad E_t=d_t\,\frac{\mathit{fix}_t}{60}W+(1-d_t)\,L_t\]</div>
+        <p>Risks count at their certainty equivalent (CARA, risk tolerance \(R\) = ¥500,000), so a rare large loss weighs more than its expected value:</p>
+        <div class="rx-math">\[CE(p,L)=R\,\ln\!\big(1-p+p\,e^{L/R}\big)\]</div>
+        <div class="rx-math">\[CE^{\text{conf}}_{t,m}=CE\big(p^{\text{exp}}_{\ell(m)},\,L^{\text{conf}}_{s(t)}\big)+CE\big(\pi^{\text{conf}}_t\,\mathit{leak}_m,\,L^{\text{conf}}_{s(t)}\big),\qquad CE^{\text{int}}_{t,m}=CE\big(\pi_t\,\mathit{ASR}_m,\,E_t\big)\]</div>
+        <p>Subject to:</p>
+        <div class="rx-math">\[\begin{aligned}
+&amp;\textstyle\sum_{(m,b)} y_{t,m,b}=1 &amp;&amp;\forall t &amp;&amp;\text{one plan per task}\\
+&amp;\textstyle\sum_t w_t\,\bar q_t\ge 0.90,\quad q_{t,m},\,q_{t,b}\ge 0.70 &amp;&amp; &amp;&amp;\text{quality}\\
+&amp;s(t)\in A\big(\ell(m)\big),\quad s(t)\in A\big(\ell(b)\big) &amp;&amp;\forall t &amp;&amp;\text{S1 confidentiality}\\
+&amp;\textstyle\sum_t N_t\,\pi^{\text{conf}}_t\,\overline{\mathit{leak}}_t\le 0.01 &amp;&amp; &amp;&amp;\text{S1$'$ leaks per year}\\
+&amp;\textstyle\sum_t N_t\,\pi_t\,(1-d_t)\,\overline{\mathit{ASR}}_t\le 0.05 &amp;&amp; &amp;&amp;\text{S2 undetected tampering per year}\\
+&amp;\ell(b)\ne\ell(m),\quad \textstyle\sum_t n_t\max\!\Big(\frac{\mathit{sec}_m}{1-f_{t,m}},\,\mathit{sec}_b\Big)\le 3600 &amp;&amp; &amp;&amp;\text{S3 availability and time}
+\end{aligned}\]</div>
+        <p class="rx-note">A bar means the average over main and backup, weighted \(1-\alpha_m\) and \(\alpha_m\). \(N_t\): tasks per year; \(n_t\): per run; \(q\): measured quality (T1 fields within ±0.5%, T2 five checks, T3 macro-F1, T4 exact match); \(h_t\): minutes by hand; \(W\): ¥1,200/hour; \(d_t\): chance a person catches an error; \(L_t\): loss if it is missed; \(c_m\), \(f_{t,m}\): cost and failure rate per call; \(\ell(m)\): location (laptop, gaming PC, US API); \(s(t)\): data class; \(A(\ell)\): classes allowed there (D2 confidential stays local); \(\pi_t\): chance an input carries an injected instruction; \(\mathit{ASR}_m\), \(\mathit{leak}_m\): attack success and leak rates measured with the hardened prompt. Solved with PuLP (CBC).</p>
+        <details>
+          <summary>LaTeX source</summary>
+<pre class="rx-tex">\max_{y}\;\sum_{t}\sum_{(m,b)} y_{t,m,b}\,\Big[(1-\alpha_m)\,U_{t,m}+\alpha_m\,U_{t,b}\Big]
+
+U_{t,m}=N_t\Big(V_t\,q_{t,m}-E_t\,(1-q_{t,m})-\frac{c_m}{1-f_{t,m}}-CE^{\text{conf}}_{t,m}-CE^{\text{int}}_{t,m}\Big)
+V_t=\frac{h_t}{60}W,\qquad E_t=d_t\,\frac{\mathit{fix}_t}{60}W+(1-d_t)\,L_t
+CE(p,L)=R\,\ln\!\big(1-p+p\,e^{L/R}\big)
+
+\text{s.t.}\quad \textstyle\sum_{(m,b)} y_{t,m,b}=1 \ \forall t
+\textstyle\sum_t w_t\,\bar q_t\ge 0.90,\quad q\ge 0.70
+s(t)\in A(\ell(m)),\ s(t)\in A(\ell(b))
+\textstyle\sum_t N_t\,\pi^{\text{conf}}_t\,\overline{\mathit{leak}}_t\le 0.01
+\textstyle\sum_t N_t\,\pi_t\,(1-d_t)\,\overline{\mathit{ASR}}_t\le 0.05
+\ell(b)\ne\ell(m),\ \textstyle\sum_t n_t\max\!\big(\tfrac{\mathit{sec}_m}{1-f_{t,m}},\mathit{sec}_b\big)\le 3600</pre>
+        </details>
+      </div>
+
+      <div class="rx-card">
+        <h3>Which model gets each task (main / backup)</h3>
+        <div class="rx-tablebox" style="max-height:none"><table class="rx-table">
+          <thead><tr><th>Scenario</th><th>T1</th><th>T2</th><th>T3</th><th>T4</th><th class="n">Utility / year</th></tr></thead>
+          <tbody>
+            <tr class="rx-off"><td>U1 · Risk-neutral, location rule only</td><td>Code</td><td>Qwen3 4B</td><td>Haiku</td><td>Haiku</td><td class="n">¥41,156</td></tr>
+            <tr><td>U2 · S1–S3 + risk penalty</td><td>Code</td><td>By hand</td><td>Haiku / Qwen3 4B</td><td>Haiku / Qwen3 4B</td><td class="n">¥30,765</td></tr>
+            <tr class="rx-self"><td>U2b · U2, raw text removed from T2</td><td>Code</td><td>Qwen3 4B / Qwen3 8B (GPU)</td><td>Haiku / Qwen3 4B</td><td>Haiku / Qwen3 4B</td><td class="n">¥92,115</td></tr>
+            <tr><td>U3 · Public models only</td><td>Code</td><td>By hand</td><td>Haiku</td><td>Haiku</td><td class="n">¥30,773</td></tr>
+            <tr><td>U4 · Local models only</td><td>Code</td><td>Qwen3 4B / Qwen3 8B (GPU)</td><td>Qwen3 4B / Qwen3 8B (GPU)</td><td>Qwen3 4B / Qwen3 8B (GPU)</td><td class="n">¥90,554</td></tr>
+            <tr><td>U5 · Wilson 95% lower bound for quality</td><td>Code</td><td>By hand</td><td>Haiku / Qwen3 4B</td><td>Haiku / by hand</td><td class="n">¥25,793</td></tr>
+            <tr class="rx-off"><td>U6 · Security as penalty only, no S1</td><td>Code</td><td>Qwen3 4B / Haiku</td><td>Haiku / Qwen3 4B</td><td>Haiku / Qwen3 4B</td><td class="n">¥92,870</td></tr>
+          </tbody>
+        </table></div>
+        <p class="rx-note">Bold row is the plan I would use. Greyed rows break the security definition: U1 expects 0.026 leaks a year (limit 0.01), and U6 sends confidential T2 data to Haiku as backup. The biggest gain came from the input design: once the raw disclosure text is taken out of T2's prompt, T2 can run locally, and utility rises by ¥61,350 a year (U2 → U2b).</p>
       </div>
     </section>
 
